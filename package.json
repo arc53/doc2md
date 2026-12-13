@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@codemirror/lang-markdown": "^6.5.3",
     "@emotion/react": "^11.13.0",
     "@emotion/styled": "^11.13.0",
     "@mui/icons-material": "^5.16.7",
@@ -18,10 +19,15 @@
     "@mui/x-data-grid-generator": "^7.12.1",
     "@mui/x-data-grid-pro": "^7.12.1",
     "@radix-ui/react-slot": "^1.1.0",
+    "@uiw/react-codemirror": "^4.25.14",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "docsgpt": "^0.4.7",
+    "dompurify": "^3.5.1",
+    "github-markdown-css": "^5.9.0",
     "lucide-react": "^0.427.0",
+    "marked": "^18.4.1",
+    "mermaid": "^12.4.1",
     "papaparse": "^5.4.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
