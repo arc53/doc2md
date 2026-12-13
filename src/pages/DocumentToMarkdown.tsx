@@ -1,14 +1,23 @@
+import { markdown as markdownLanguage } from "@codemirror/lang-markdown";
+import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { FormEvent, useState } from "react";
 
 import CheckMark from "@/assets/check.svg";
 import Copy from "@/assets/content_copy.svg";
 import Markdown from "@/assets/markdown.svg";
 import UploadFile from "@/assets/upload_file.svg";
+import { MarkdownPreview } from "@/components/MarkdownPreview";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { DocsGPTWidget } from "docsgpt";
 
 import { useTheme } from "../ThemeContext";
+
+const viewModes = ["raw", "preview", "split"] as const;
+type ViewMode = (typeof viewModes)[number];
+
+const editorExtensions = [markdownLanguage(), EditorView.lineWrapping];
+const placeholder = "Your markdown output will appear here..";
 
 export default function DocumentToMarkdown() {
   const { isDarkTheme } = useTheme();
@@ -16,8 +25,10 @@ export default function DocumentToMarkdown() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [copySuccess, setCopySuccess] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("preview");
 
   const buttonVariant = isDarkTheme ? "secondary" : "default";
+  const isSplit = viewMode === "split";
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -67,7 +78,7 @@ export default function DocumentToMarkdown() {
     }
   };
   return (
-    <div className="p-6 mx-auto flex md:flex-row flex-col items-center gap-10">
+    <div className={`p-6 mx-auto flex flex-col items-center gap-10 ${isSplit ? "" : "md:flex-row"}`}>
       <div className="md:w-1/2 py-4">
         <h1 className="scroll-m-20 text-3xl font-extrabold tracking-tight lg:text-4xl">
           Documents to Markdown
@@ -102,14 +113,27 @@ export default function DocumentToMarkdown() {
           {errorMessage}
         </div>
       </div>
-      <div className="w-full md:w-1/2 border py-4 rounded-xl">
-        <div className="flex items-center justify-between px-4">
+      <div className={`w-full border py-4 rounded-xl ${isSplit ? "" : "md:w-1/2"}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4">
           <div className="flex items-center gap-2">
             <img className="filter dark:invert" src={Markdown} />
             <h2 className="text-lg font-semibold">Output</h2>
           </div>
+          <div className="flex items-center gap-1 ml-auto">
+            {viewModes.map((mode) => (
+              <Button
+                key={mode}
+                size="sm"
+                variant={viewMode === mode ? buttonVariant : "ghost"}
+                className="h-8 capitalize"
+                onClick={() => setViewMode(mode)}
+              >
+                {mode}
+              </Button>
+            ))}
+          </div>
           {markdown && (
-            <button className="relative h-6 w-6" onClick={handleCopy}>
+            <button className="relative h-6 w-6 ml-2" onClick={handleCopy}>
               <img
                 className={`filter dark:invert transition-opacity duration-300 ${
                   copySuccess ? "opacity-0" : "opacity-100"
@@ -128,12 +152,12 @@ export default function DocumentToMarkdown() {
           )}
         </div>
         <div
-          className={`backdrop-blur-lg bg-background/95 h-[50vh] md:h-[75vh] mt-4 p-4 border-t whitespace-pre-wrap overflow-y-auto ${
-            !markdown ? "italic text-[#000000]/80 dark:text-[#ffffff]/50" : ""
+          className={`backdrop-blur-lg bg-background/95 h-[50vh] md:h-[75vh] mt-4 border-t ${
+            isSplit ? "grid grid-rows-2 md:grid-rows-1 md:grid-cols-2" : ""
           }`}
         >
           {isLoading ? (
-            <div className="space-y-4 animate-pulse">
+            <div className="p-4 space-y-4 animate-pulse">
               {Array.from({ length: 6 }).map((_, index) => (
                 <div key={index} className="space-y-2">
                   <div className="h-3 bg-gray-300 dark:bg-gray-600 rounded-md"></div>
@@ -144,7 +168,36 @@ export default function DocumentToMarkdown() {
               ))}
             </div>
           ) : (
-            markdown || "Your markdown output will appear here.."
+            <>
+              {viewMode !== "preview" && (
+                <div
+                  className={`h-full overflow-hidden ${
+                    isSplit ? "border-b md:border-b-0 md:border-r" : ""
+                  }`}
+                >
+                  <CodeMirror
+                    value={markdown}
+                    onChange={setMarkdown}
+                    theme={isDarkTheme ? "dark" : "light"}
+                    extensions={editorExtensions}
+                    placeholder={placeholder}
+                    height="100%"
+                    className="h-full"
+                  />
+                </div>
+              )}
+              {viewMode !== "raw" && (
+                <div className="h-full p-4 overflow-y-auto">
+                  {markdown ? (
+                    <MarkdownPreview markdown={markdown} isDarkTheme={isDarkTheme} />
+                  ) : (
+                    <p className="italic text-[#000000]/80 dark:text-[#ffffff]/50">
+                      {placeholder}
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
